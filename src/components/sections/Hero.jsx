@@ -1,65 +1,98 @@
 import Image from "next/image";
 import Link from "@/components/transition/TransitionLink";
-import BlurText from "@/components/ui/BlurText";
 import WarpText from "@/components/ui/WarpText/WarpText";
+import HeroToday from "./HeroToday";
 
+const PAINTING = "/images/vidyarambha.jpg";
+
+/**
+ * The landing page: the Vidyarambha painting behind everything, and the way
+ * in on the same cream card the sign-in page uses.
+ *
+ * Wide screens: the painting is shown whole on the right (teacher and both
+ * pupils never covered); the same painting, softly blurred, carries on under
+ * the card on the left so the page reads as one picture. Everything on the
+ * card hangs from one left edge.
+ *
+ * Phones, tablets and near-square screens: the painting as a plate across
+ * the top, the words beneath it on the cream ground.
+ */
 export default function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-artwork" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 900px), (max-aspect-ratio: 1/1)" srcSet="/images/bg-saar-hero-mobile-v1.webp" />
-          <Image src="/images/bg-saar-hero-v1.png" alt="" fill priority sizes="100vw" />
-        </picture>
+      <div className="hero-bg" aria-hidden="true">
+        <Image src={PAINTING} alt="" fill priority sizes="100vw" quality={40} />
       </div>
-      <div className="hero-crest">
-        <Image src="/images/app-login-logo.png" alt="Bhaktivedanta Gurukula & International School crest" width={1024} height={862} priority />
-      </div>
-      <div className="hero-copy">
-        <p className="hero-school">Bhaktivedanta Gurukula &amp; International School</p>
-        <h1 id="hero-title" className="hero-title">
-          <WarpText
-            text="BG-SAAR"
-            className="hero-title-warp"
-            warpStrength={0.08}
-            warpScale={1.7}
-            speed={0.55}
-            lens="bulge"
-            pointerInfluence={0.42}
-            pointerStrength={0.38}
-            refraction={0.018}
-            chromatic={0.35}
-            idleDrift={0.2}
-            ripple
-            clickRipple
-            intro
-            fontSize="clamp(82px, min(13.5vw, 24svh), 260px)"
-            fontWeight={400}
-            fontFamily="var(--font-archivo-black), Arial, sans-serif"
-            letterSpacing="-0.055em"
-            lineHeight={0.9}
-          />
-        </h1>
-        <BlurText
-          className="hero-full-form hero-blur-text"
-          text="System for Attendance & Achievement Reporting"
-          animateBy="words"
-          direction="top"
-          delay={65}
-          stepDuration={0.35}
-          blur={6}
-          distance={12}
+
+      <figure className="hero-art">
+        <Image
+          src={PAINTING}
+          alt="Painting: Krishna and Balarama sit in a meadow while their teacher, Sandipani Muni, points to a palm-leaf text."
+          fill
+          priority
+          sizes="(max-width: 1100px) 100vw, 72vw"
         />
-      </div>
-      <div className="hero-actions">
-        <p className="hero-welcome">Your school day starts here.</p>
-        <Link className="dashboard-link" href="/login">
-          <span>Login to Dashboard</span>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-            <path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
-        <p className="hero-help">Use your school-provided login details.</p>
+        <figcaption className="hero-caption">Vidyarambha, the beginning of learning</figcaption>
+      </figure>
+
+      <div className="hero-card">
+        <header className="hero-mast">
+          <Image className="hero-crest" src="/images/app-login-logo.png" alt="School crest" width={257} height={220} priority />
+          <div className="hero-mast-text">
+            <p className="hero-school">Bhaktivedanta Gurukula &amp; International School</p>
+            <HeroToday />
+          </div>
+        </header>
+
+        <div className="hero-name">
+          <h1 id="hero-title" className="hero-title">
+            {/* The word is drawn on a canvas; the real text is here for
+                screen readers, search and copy. */}
+            <span className="sr-only">BG-SAAR</span>
+            <span className="hero-title-art" aria-hidden="true">
+              <WarpText
+                text="BG-SAAR"
+                className="hero-title-warp"
+                warpStrength={0.06}
+                warpScale={1.6}
+                speed={0.5}
+                lens="bulge"
+                pointerInfluence={0.38}
+                pointerStrength={0.32}
+                refraction={0.012}
+                // Dark letters on cream: a gentle colour split keeps the
+                // edges crisp.
+                chromatic={0.08}
+                idleDrift={0.18}
+                ripple
+                clickRipple
+                intro
+                // A little larger than the column needs; WarpText shrinks it
+                // to fit, so the word always lands at the column's width.
+                fontSize="calc(100cqi / 3.2)"
+                fontWeight={700}
+                fontFamily="var(--font-fraunces), Georgia, serif"
+                letterSpacing="-0.03em"
+                lineHeight={0.95}
+              />
+            </span>
+          </h1>
+          <p className="hero-full">System for Attendance &amp; Achievement Reporting</p>
+        </div>
+
+        <p className="hero-lede">
+          Registers for every checkpoint, gate sign-outs and printed reports, for the whole school day.
+        </p>
+
+        <div className="hero-act">
+          <Link className="dashboard-link" href="/login">
+            <span>Sign in to the dashboard</span>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+          <p className="hero-help">Use the login details the school office gave you.</p>
+        </div>
       </div>
     </section>
   );

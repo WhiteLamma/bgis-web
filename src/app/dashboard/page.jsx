@@ -9,7 +9,7 @@ import { DUTY_STATUS, dutyStatus, escalationStage, summarise } from "@/domain/du
 import { ALERT_KIND, describeAlert } from "@/domain/alerts";
 import { canCloseAlerts, canMark, isOversight } from "@/domain/roles";
 import { useNow } from "@/lib/clock";
-import { fmtClock, fmtDuration, fmtTime, plural, todayISO, weekdayOf } from "@/utils/format";
+import { displayName, fmtClock, fmtDuration, fmtTime, plural, todayISO, weekdayOf } from "@/utils/format";
 import { Chip, DayPicker, Empty, ErrorPanel, Icon, PageHead, Skeleton } from "@/components/dash/ui";
 import DayTimeline from "@/components/dash/DayTimeline";
 import ResolveAlert from "@/components/dash/ResolveAlert";
@@ -280,7 +280,7 @@ export default function TodayPage() {
                     {alerts.slice(0, 6).map((a) => (
                       <div key={a.id} className={`alert-item${a.resolution ? " resolved" : a.kind === ALERT_KIND.NOT_SEEN ? " not-seen" : ""}`}>
                         <div>
-                          <p className="alert-name">{a.student.name}</p>
+                          <p className="alert-name">{displayName(a.student.name)}</p>
                           <p className="cell-sub">Class {a.student.label}{a.student.house ? ` · ${a.student.house}` : ""}</p>
                           <p className="alert-desc">{describeAlert(a)}</p>
                           {a.resolution && <p className="alert-remark">{a.resolution.remark} ({staffName(a.resolution.resolvedBy) || "staff"}, {fmtClock(a.resolution.resolvedAt)})</p>}

@@ -206,7 +206,7 @@ export function AddStaffDialog({ open, staff, classes, onClose, onAdded }) {
  * the caller does not manage them (or the server has no 048) — then no login
  * line is shown at all.
  */
-export function StaffDetailDialog({ member, login, me, canSeeLogins, onClose, onShowLogin, onTempPassword, onResetCode }) {
+export function StaffDetailDialog({ member, login, me, canSeeLogins, onClose, onShowLogin, onTempPassword, onResetCode, onDeactivate }) {
   const ref = useModal(!!member);
   const manage = !!member && canSeeLogins && member.id !== me.id && canManageStaffMember(me.role, member.role);
   // Actions close this dialog first, as in the app, so the confirm is on top.
@@ -259,6 +259,9 @@ export function StaffDetailDialog({ member, login, me, canSeeLogins, onClose, on
                 </button>
                 {login?.hasLogin !== false && (
                   <button type="button" className="btn btn-text" onClick={then(onResetCode)}>Send a reset code instead</button>
+                )}
+                {onDeactivate && (
+                  <button type="button" className="btn btn-text staff-deactivate" onClick={then(onDeactivate)}>Deactivate {member.name.split(" ")[0]}…</button>
                 )}
               </div>
             )}

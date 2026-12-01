@@ -61,7 +61,7 @@ export default function TimingsPage() {
       />
       <section className="panel">
         {error ? <ErrorPanel message={error} onRetry={load} /> : list === null ? <Skeleton rows={6} /> : list.length === 0 ? (
-          <Empty title="No checkpoints">Add checkpoints from the app's Checkpoints & groups screen.</Empty>
+          <Empty title="No checkpoints">A coordinator adds checkpoints on the Checkpoints page.</Empty>
         ) : (
           <ul className="rowlist">
             {list.map((cp) => {

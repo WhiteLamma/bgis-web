@@ -1,6 +1,8 @@
 import {
   ROLES,
+  canAddStudent,
   canDeclareHoliday,
+  canManageRoster,
   canMark,
   canPrintReports,
   canWorkGate,
@@ -29,17 +31,25 @@ const PAGES = [
     // A class teacher sees their own class; oversight and the nurse see the school.
     show: (u) => isOversight(u.role) || u.role === ROLES.NURSE || !!u.classKey,
   },
+  // Bulk add from a spreadsheet (052). Not in the sidebar: opened from Students
+  // and Account, like the app opens it from Roster and Account. Listed here so
+  // a teacher with no Students page may still open it.
+  { href: "/dashboard/students/import", label: "Bulk add students", icon: "students", hidden: true, show: (u) => canAddStudent(u.role) },
   { href: "/dashboard/gate", label: "Gate desk", icon: "gate", group: "Office", tab: (u) => u.role === ROLES.RECEPTION, show: (u) => canWorkGate(u.role) },
   { href: "/dashboard/reports", label: "Reports", icon: "reports", group: "Office", show: (u) => canPrintReports(u.role) || !!u.classKey },
   { href: "/dashboard/staff", label: "Staff", icon: "staff", group: "Office", show: (u) => isOversight(u.role) },
+  // Checkpoints, their groups, who marks them and on which days (036, 046).
+  { href: "/dashboard/checkpoints", label: "Checkpoints", icon: "duties", group: "Office", show: (u) => canManageRoster(u.role) },
   { href: "/dashboard/timings", label: "Timings", icon: "today", group: "Office", show: (u) => canDeclareHoliday(u.role) },
   { href: "/dashboard/holidays", label: "Holidays", icon: "holiday", group: "Office", show: (u) => canDeclareHoliday(u.role) },
+  // Reading a submitted register back, day by day (the app's Records tab).
+  { href: "/dashboard/records", label: "Records", icon: "reports", group: "Records", show: (u) => isOversight(u.role) || !!u.classKey },
   { href: "/dashboard/activity", label: "Activity", icon: "activity", group: "Records", show: (u) => u.role !== ROLES.RECEPTION },
   // Every gate sign-out and sign-in (migration 047), for the people a missing child escalates to.
   { href: "/dashboard/notifications", label: "Notifications", icon: "bell", group: "Records", show: (u) => receivesGateNotices(u.role) },
 ];
 
-export const navFor = (user) => (user ? PAGES.filter((p) => p.show(user)) : []);
+export const navFor = (user) => (user ? PAGES.filter((p) => !p.hidden && p.show(user)) : []);
 
 /** The pages, grouped for the sidebar, in order. */
 export const navGroups = (user) => {
@@ -61,7 +71,8 @@ export const tabsFor = (user) =>
 /** The page title for a path, for the phone's top bar. */
 export const titleFor = (user, pathname) => {
   if (pathname.startsWith("/dashboard/account")) return "Account";
-  const page = [...navFor(user)]
+  // Hidden pages included, so "Bulk add students" gets its own title.
+  const page = (user ? PAGES.filter((p) => p.show(user)) : [])
     .sort((a, b) => b.href.length - a.href.length)
     .find((p) => pathname === p.href || pathname.startsWith(`${p.href}/`));
   return page?.label || "BG-SAAR";

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useSchoolData } from "@/context/SchoolDataContext";
 import { approveRequest, rejectRequest, usePendingRequests } from "@/lib/access";
-import { fetchStaffLogins, setTemporaryPassword } from "@/lib/staff";
+import { fetchInactiveStaff, fetchStaffLogins, setStaffActive, setTemporaryPassword } from "@/lib/staff";
 import { issueResetCode } from "@/lib/passwords";
 import { invalidate } from "@/lib/cache";
 import { describeError } from "@/lib/errors";
-import { canApproveStaff, roleLabel } from "@/domain/roles";
+import { canApproveStaff, canManageStaffMember, roleLabel } from "@/domain/roles";
 import { fmtDay, plural } from "@/utils/format";
 import { Avatar, Chip, Empty, ErrorPanel, Icon, PageHead, Segmented, Skeleton, useFeedback } from "@/components/dash/ui";
 import { AddStaffDialog, LoginDetailsDialog, ResetCodeDialog, StaffDetailDialog } from "@/components/dash/StaffLogins";
@@ -43,6 +43,30 @@ export default function StaffPage() {
   const [loginDetails, setLoginDetails] = useState(null);
   const [resetCode, setResetCode] = useState(null);
 
+  // Former staff and deactivation (036). Deactivating flags the row with a
+  // leaving date; nothing is deleted, and past registers keep their name.
+  const [former, setFormer] = useState([]);
+  const [showFormer, setShowFormer] = useState(false);
+  const [handover, setHandover] = useState(null);
+  const [cover, setCover] = useState("");
+  const [busy, setBusy] = useState(false);
+  const handoverRef = useRef(null);
+  const loadFormer = useCallback(async () => {
+    if (!approver) return;
+    try {
+      setFormer(await fetchInactiveStaff());
+    } catch {
+      setFormer([]);
+    }
+  }, [approver]);
+  useEffect(() => {
+    loadFormer();
+  }, [loadFormer]);
+  useEffect(() => {
+    const el = handoverRef.current;
+    if (handover && el && !el.open) el.showModal();
+  }, [handover]);
+
   const failed = (e, title) => {
     const d = describeError(e, { title, message: "Nothing was changed. Try again." });
     setTimeout(() => feedback.alert({ title: d.title, message: d.message }), 0);
@@ -74,7 +98,7 @@ export default function StaffPage() {
     feedback.confirm({
       title: `Reset ${member.name}'s password?`,
       message:
-        "You get a one-time code to give them in person or by phone. They enter it on the app's sign-in screen under “Forgot password?” and choose a new password themselves — you never see it. The code works once and expires in 30 minutes. They are signed out everywhere when it is used.",
+        "You get a one-time code to give them in person or by phone. They enter it under “Forgot password?” on the sign-in screen (in the app or on this website) and choose a new password themselves — you never see it. The code works once and expires in 30 minutes. They are signed out everywhere when it is used.",
       confirmLabel: "Get code",
       onConfirm: async () => {
         try {
@@ -85,6 +109,56 @@ export default function StaffPage() {
         }
       },
     });
+
+  const dutiesFor = (id) => duties.filter((d) => d.staffId === id).length;
+  const staffChanged = () => {
+    invalidate("staff");
+    refresh();
+    loadFormer();
+    loadLogins();
+  };
+
+  async function deactivate(member, replacementId) {
+    setBusy(true);
+    try {
+      await setStaffActive(member.id, false, replacementId);
+      const to = replacementId ? staff.find((m) => m.id === replacementId)?.name : null;
+      feedback.toast(to ? `${member.name} deactivated · duties moved to ${to}` : `${member.name} deactivated`);
+      handoverRef.current?.close();
+      staffChanged();
+    } catch (e) {
+      failed(e, "Not deactivated");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Someone with duties today or a class needs a cover first; anyone else just a confirm. */
+  const startDeactivate = (member) => {
+    if (dutiesFor(member.id) > 0 || member.classKey) {
+      setCover("");
+      setHandover(member);
+      return;
+    }
+    feedback.confirm({
+      title: `Deactivate ${member.name}?`,
+      message:
+        "They are signed out and can no longer open the app or this dashboard. Their past registers stay in the record under their name. You can reactivate them later from Former staff.",
+      confirmLabel: "Deactivate",
+      destructive: true,
+      onConfirm: () => deactivate(member, null),
+    });
+  };
+
+  const reactivate = async (member) => {
+    try {
+      await setStaffActive(member.id, true);
+      feedback.toast(`${member.name} is active again`);
+      staffChanged();
+    } catch (e) {
+      failed(e, "Not reactivated");
+    }
+  };
 
   const loginNote = (s) => {
     const l = logins[s.id];
@@ -234,6 +308,63 @@ export default function StaffPage() {
         )}
       </section>
 
+      {approver && former.length > 0 && (
+        <section className="panel" style={{ marginTop: 18 }}>
+          <div className="panel-head">
+            <h2 className="panel-title">Former staff</h2>
+            <button className="btn btn-ghost btn-sm" onClick={() => setShowFormer((v) => !v)} aria-expanded={showFormer}>
+              {showFormer ? "Hide" : `Show ${former.length}`}
+            </button>
+          </div>
+          {showFormer && (
+            <ul className="rowlist">
+              {former.map((m) => (
+                <li key={m.id} className="row-link is-former">
+                  <Avatar name={m.name} url={m.photoUrl} />
+                  <span className="row-body">
+                    <span className="cell-main" style={{ display: "block" }}>{m.name}</span>
+                    <span className="cell-sub">{roleLabel(m.role)}{m.email ? ` · ${m.email}` : ""}</span>
+                  </span>
+                  <span className="row-side">
+                    {canManageStaffMember(user.role, m.role) && (
+                      <button className="btn btn-ghost btn-sm" onClick={() => reactivate(m)}>Reactivate</button>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <dialog className="dlg" ref={handoverRef} onClose={() => setHandover(null)} onClick={(e) => e.target === handoverRef.current && !busy && handoverRef.current.close()} aria-labelledby="handover-title">
+        {handover && (
+          <form onSubmit={(e) => { e.preventDefault(); if (cover && !busy) deactivate(handover, cover); }}>
+            <div className="dlg-body">
+              <h2 className="dlg-title" id="handover-title">Who covers for {handover.name}?</h2>
+              <p className="dlg-text">
+                {plural(dutiesFor(handover.id), "pending duty", "pending duties")} today{handover.classLabel ? ` and Class ${handover.classLabel}` : ""} move to the person you pick, with their recurring groups. Their past registers stay under their name.
+              </p>
+              <label className="field">
+                <span className="field-label">Hand over to</span>
+                <select className="select" value={cover} onChange={(e) => setCover(e.target.value)} autoFocus>
+                  <option value="">Choose a colleague</option>
+                  {staff
+                    .filter((m) => m.id !== handover.id && !["nurse", "reception"].includes(m.role))
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>{m.name} · {roleLabel(m.role)}{m.classLabel ? ` · Class ${m.classLabel}` : ""}</option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <div className="dlg-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => handoverRef.current.close()} disabled={busy}>Cancel</button>
+              <button className="btn btn-danger" disabled={!cover || busy}>{busy ? "Working…" : "Hand over and deactivate"}</button>
+            </div>
+          </form>
+        )}
+      </dialog>
+
       <AddStaffDialog
         open={adding}
         staff={staff}
@@ -256,6 +387,7 @@ export default function StaffPage() {
         onShowLogin={setLoginDetails}
         onTempPassword={giveTemporaryPassword}
         onResetCode={issueReset}
+        onDeactivate={approver ? startDeactivate : undefined}
       />
       <LoginDetailsDialog details={loginDetails} onClose={() => setLoginDetails(null)} />
       <ResetCodeDialog reset={resetCode} onClose={() => setResetCode(null)} />

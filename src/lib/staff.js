@@ -66,6 +66,33 @@ export async function fetchStaffByEmail(email) {
   return fromRow(data);
 }
 
+/**
+ * Former staff, for the Staff page's "Former staff" list. The directory query
+ * above only returns active rows, and 012's read policy would hide the rest
+ * anyway — this RPC serves them to coordinator and admin only (036).
+ */
+export async function fetchInactiveStaff() {
+  const { data, error } = await supabase.rpc("list_inactive_staff");
+  if (error) throw error;
+  return (data || []).map(fromRow);
+}
+
+/**
+ * Deactivate (flag + leaving date — never delete) or reactivate. Pending
+ * duties and recurring groups move to `replacementId` in the same transaction;
+ * the database refuses a deactivation that would orphan a pending duty.
+ */
+export async function setStaffActive(staffId, active, replacementId = null) {
+  invalidate("staff");
+  const { data, error } = await supabase.rpc("set_staff_active", {
+    p_staff: staffId,
+    p_active: active,
+    p_replacement: replacementId || null,
+  });
+  if (error) throw error;
+  return fromRow(Array.isArray(data) ? data[0] : data);
+}
+
 export async function updateOwnPhone(staffId, phone) {
   invalidate("staff");
   const { data, error } = await supabase

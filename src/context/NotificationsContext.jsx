@@ -74,6 +74,12 @@ export function NotificationsProvider({ children }) {
     live.current = { describe, toast: feedback.toast, refreshLeaves };
   });
 
+  // What the list held before a refetch, so only genuinely new notices ring.
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
   const refresh = useCallback(async () => {
     if (!enabled) return;
     setLoading(true);
@@ -94,24 +100,44 @@ export function NotificationsProvider({ children }) {
     }
     refresh();
 
-    const unsubscribe = subscribeNotifications((row) => {
+    const announce = (n) => {
+      const d = live.current.describe(n);
+      live.current.toast(d.title);
+      try {
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState === "hidden") {
+          new Notification(d.title, { body: d.body, tag: `gate-${n.id}`, icon: "/icons/icon-192.png" });
+        }
+      } catch {
+        // Some browsers only allow notifications from a service worker.
+      }
+    };
+
+    const unsubscribe = subscribeNotifications(async (row) => {
+      // Keep the Gate page and marking locks in step with the new leave.
+      live.current.refreshLeaves?.();
+
+      // Realtime sends an empty or partial row when it could not check the
+      // read policy for this socket. Announcing that produced "undefined
+      // signed out · Away — Signed out by unknown". The table is the source
+      // of truth, so in that case ask it which notices are new (as the app).
+      if (!row?.id || !row?.admission_no) {
+        let fresh;
+        try {
+          fresh = await fetchNotifications(me);
+        } catch {
+          return;
+        }
+        const seen = new Set(itemsRef.current.map((p) => p.id));
+        setItems(fresh);
+        fresh.filter((n) => !seen.has(n.id) && !n.read).forEach(announce);
+        return;
+      }
+
       const n = fromRow(row, me);
       // The person who did it was already marked read by the trigger.
       if (n.actor && n.actor === me) n.read = true;
       setItems((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]));
-      if (!n.read) {
-        const d = live.current.describe(n);
-        live.current.toast(d.title);
-        try {
-          if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState === "hidden") {
-            new Notification(d.title, { body: d.body, tag: `gate-${n.id}`, icon: "/icons/icon-192.png" });
-          }
-        } catch {
-          // Some browsers only allow notifications from a service worker.
-        }
-      }
-      // Keep the Gate page and marking locks in step with the new leave.
-      live.current.refreshLeaves?.();
+      if (!n.read) announce(n);
     });
 
     // Coming back to the tab catches anything realtime missed while asleep.

@@ -32,6 +32,7 @@ export const SHARED = [
   "src/domain/duties.js",
   "src/domain/houses.js",
   "src/domain/roles.js",
+  "src/domain/studentImport.js",
   "src/lib/classRecords.js",
   "src/lib/duties.js",
   "src/lib/errors.js",
@@ -41,7 +42,9 @@ export const SHARED = [
   "src/lib/roster.js",
   "src/lib/statusBoard.js",
   "src/lib/students.js",
+  "src/utils/csv.js",
   "src/utils/format.js",
+  "src/utils/xlsx.js",
 ];
 
 export const WATCH = [
@@ -58,6 +61,7 @@ export const WATCH = [
   "src/lib/report.js",
   "src/lib/staff.js",
   "src/lib/studentHistory.js",
+  "src/lib/studentImport.js",
   "src/lib/supabase.js",
   "src/context",
   "src/data",

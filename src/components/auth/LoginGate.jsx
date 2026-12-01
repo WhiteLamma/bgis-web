@@ -6,6 +6,7 @@ import LoginForm from "./LoginForm";
 import { supabase, supabaseConfigError } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { describeError } from "@/lib/errors";
+import { submitAccessRequest } from "@/lib/access";
 
 /**
  * The login form, wired to Supabase Auth.
@@ -43,5 +44,45 @@ export default function LoginGate() {
     await resolveSession(data.session);
   }
 
-  return <LoginForm onSignIn={signIn} />;
+  /**
+   * Asking for an account — the app's RegisterScreen. The request goes in
+   * FIRST and needs no token; then the Auth account is made. Email
+   * confirmation is on for this project, so `signUp` usually returns no
+   * session and the person is told to confirm and wait ("waiting"). With
+   * confirmation off a session comes back and the waiting screen opens.
+   */
+  async function register({ name, email, phone, password }) {
+    if (supabaseConfigError) {
+      throw new Error(`This site is missing its server settings (${supabaseConfigError}).`);
+    }
+    try {
+      await submitAccessRequest({ name, email, phone });
+    } catch (e) {
+      throw new Error(describeError(e, { message: "Could not send the request. Try again in a moment." }).message);
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      // Trimmed to match the sign-in form, so the chosen password always works.
+      password,
+      // Carried on the Auth user so the waiting screen can pre-fill the request.
+      options: { data: { full_name: name, phone } },
+    });
+    if (error) {
+      const msg = (error.message || "").toLowerCase();
+      if (msg.includes("already registered") || msg.includes("already been registered")) {
+        throw new Error("An account already uses that email. Try signing in instead.");
+      }
+      if (msg.includes("rate") || msg.includes("too many")) {
+        throw new Error("Too many attempts. Wait a minute and try again.");
+      }
+      throw new Error(describeError(error, { message: error.message }).message);
+    }
+    if (data?.session) {
+      await resolveSession(data.session);
+      return "signed-in";
+    }
+    return "waiting";
+  }
+
+  return <LoginForm onSignIn={signIn} onRegister={register} />;
 }

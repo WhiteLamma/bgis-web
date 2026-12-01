@@ -187,6 +187,21 @@ export function printReport(html) {
   });
 }
 
+/**
+ * Email the report to one named member of staff — the web half of the app's
+ * `emailReport`. It opens the person's own mail program with the recipient,
+ * subject and a short note filled in; nothing is sent until they press Send.
+ * A `mailto:` link cannot carry a file, so the PDF is not attached: the caller
+ * says so and points at Print → Save as PDF.
+ *
+ * @returns {{ attached: false }}
+ */
+export function emailReport({ to, subject, body }) {
+  const q = new URLSearchParams({ subject, body }).toString().replace(/\+/g, "%20");
+  window.location.href = `mailto:${encodeURIComponent(to)}?${q}`;
+  return { attached: false };
+}
+
 /** Open the report in a new tab, for reading on screen before printing. */
 export function openReport(html) {
   const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));

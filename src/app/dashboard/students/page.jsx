@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "@/components/transition/TransitionLink";
 import { useTransitionRouter as useRouter } from "@/components/transition/PageTransition";
 import { useAuth } from "@/context/AuthContext";
 import { useSchoolData } from "@/context/SchoolDataContext";
@@ -50,7 +51,12 @@ export default function StudentsPage() {
         title="Students"
         lede={wholeSchool ? `${plural(students.length, "student")} on the active register.` : "Your class register. Open a student for their attendance record."}
       >
-        {canAddStudent(user.role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add student</button>}
+        {canAddStudent(user.role) && (
+          <>
+            <Link className="btn btn-ghost" href="/dashboard/students/import">Bulk add</Link>
+            <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add student</button>
+          </>
+        )}
       </PageHead>
       <AddStudentDialog open={adding} onClose={() => setAdding(false)} onAdded={(s) => setQuery(String(s.adm))} />
 

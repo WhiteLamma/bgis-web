@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { QUICK_REASONS, describeAlert } from "@/domain/alerts";
 import { resolveAlert } from "@/lib/alerts";
 import { describeError } from "@/lib/errors";
+import { displayName } from "@/utils/format";
 
 /**
  * Close a safety alert with a written remark (SRS F4). A quick reason fills
@@ -51,7 +52,7 @@ export default function ResolveAlert({ alert, staffId, onClose, onResolved }) {
       {alert && (
         <form onSubmit={save}>
           <div className="dlg-body">
-            <h2 className="dlg-title">Where is {alert.student.name}?</h2>
+            <h2 className="dlg-title">Where is {displayName(alert.student.name)}?</h2>
             <p className="page-sub" style={{ marginTop: 4 }}>Class {alert.student.label} · Admission no. {alert.student.adm}</p>
             <p className="dlg-text">{describeAlert(alert)}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "16px 0 12px" }}>

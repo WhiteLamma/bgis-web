@@ -12,6 +12,7 @@ import { canMark, roleLabel } from "@/domain/roles";
 import { Avatar, Icon, PageHead, useFeedback } from "@/components/dash/ui";
 import PhoneSettings from "@/components/dash/PhoneSettings";
 import AddStudentDialog from "@/components/dash/AddStudentDialog";
+import ChangePassword from "@/components/dash/ChangePassword";
 
 /**
  * Your profile. Email and role are fixed by the office (the staff RLS
@@ -115,11 +116,16 @@ export default function AccountPage() {
             <p className="panel-note" style={{ marginTop: 12 }}>Email and role are set by the school office.</p>
           </section>
 
+          <ChangePassword />
+
           {user.role === "teacher" && (
             <section className="panel panel-pad">
               <h2 className="panel-title">A new student?</h2>
               <p className="panel-note">Add a child who has joined a class and is not on the register yet. It is logged under your name.</p>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: 12 }} onClick={() => setAddingStudent(true)}>+ Add a student</button>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary btn-sm" onClick={() => setAddingStudent(true)}>+ Add a student</button>
+                <Link className="btn btn-ghost btn-sm" href="/dashboard/students/import">Bulk add students</Link>
+              </div>
               <AddStudentDialog open={addingStudent} onClose={() => setAddingStudent(false)} />
             </section>
           )}

@@ -83,8 +83,8 @@ export default function AddStudentDialog({ open, onClose, onAdded }) {
             ? "New class: grade 1 to 12"
             : creating && !section
               ? "New class: enter the section"
-              : f.roll && !(Number(f.roll) >= 1 && Number(f.roll) <= 999)
-                ? "Roll number must be 1–999, or leave it blank"
+              : f.roll && !(Number(f.roll) >= 1 && Number(f.roll) <= 9999)
+                ? "Roll number must be 1–9999, or leave it blank"
                 : null;
 
   const nextRoll = cls ? Math.max(0, ...students.filter((s) => s.key === cls.key).map((s) => s.roll || 0)) + 1 : 1;
@@ -134,7 +134,7 @@ export default function AddStudentDialog({ open, onClose, onAdded }) {
               </label>
               <label className="field">
                 <span className="field-label">Roll number (optional)</span>
-                <input className="input" inputMode="numeric" value={f.roll} onChange={(e) => set({ roll: e.target.value.replace(/[^0-9]/g, "") })} placeholder={`Leave blank for ${nextRoll}`} maxLength={3} autoComplete="off" />
+                <input className="input" inputMode="numeric" value={f.roll} onChange={(e) => set({ roll: e.target.value.replace(/[^0-9]/g, "") })} placeholder={`Leave blank for ${nextRoll}`} maxLength={4} autoComplete="off" />
               </label>
             </div>
 
