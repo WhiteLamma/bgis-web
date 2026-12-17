@@ -119,7 +119,7 @@ function GateDesk() {
                     <span className="row-body">
                       <span className="cell-main" style={{ display: "block" }}>{s?.name || l.adm} <span className="cell-sub">· {s?.label}</span></span>
                       <span className="cell-sub">
-                        Out {fmtDay(l.outDay)} {fmtClock(l.outAt)}{l.reason ? ` — ${l.reason}` : ""}
+                        Out {fmtDay(l.outDay)} {fmtClock(l.outAt)}{l.reason ? ` · ${l.reason}` : ""}
                         {l.expectedBack ? ` · due back ${fmtDay(l.expectedBack)}` : ""}
                       </span>
                     </span>

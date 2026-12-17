@@ -193,7 +193,7 @@ export default function StaffPage() {
         <label className="field" style={{ marginTop: 14 }}>
           <span className="field-label">Class teacher of (optional)</span>
           <select className="select" ref={classPick} defaultValue="">
-            <option value="">No class — duty staff only</option>
+            <option value="">No class, duty staff only</option>
             {classes.map((c) => <option key={c.key} value={c.key}>Class {c.label}</option>)}
           </select>
         </label>

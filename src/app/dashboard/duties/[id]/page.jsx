@@ -193,7 +193,7 @@ export default function DutyPage() {
       feedback.toast(`${duty.checkpoint} submitted${coveringFor ? ` for ${coveringFor}` : ""} · ${present}/${students.length} present${absent ? `, ${absent} absent` : ""}${remarkSaved ? "" : " · remark not saved"}`);
       router.push("/dashboard/duties");
     } catch (e) {
-      fail(e, "Not submitted", "Something went wrong saving this. Your marks are still here — try again.");
+      fail(e, "Not submitted", "Something went wrong saving this. Your marks are still here. Try again.");
     } finally {
       setSaving(false);
     }
@@ -230,7 +230,7 @@ export default function DutyPage() {
       feedback.confirm({
         title: `Submit ${duty.checkpoint}?`,
         message: `${present}/${students.length} present${elsewhere ? `, ${elsewhere} elsewhere` : ""}${absent ? `, ${absent} absent` : ""}.${
-          absent ? " Absent means unaccounted for — this raises a safety alert to the Principal." : ""
+          absent ? " Absent means unaccounted for, and raises a safety alert to the Principal." : ""
         }${coveringFor ? ` Submitting for ${coveringFor}; the record will show you submitted it.` : ""}`,
         body: (
           <label className="dlg-remark">
@@ -253,7 +253,7 @@ export default function DutyPage() {
         title={`${duty.checkpoint} · ${duty.group}`}
         lede={submitted
           ? `Submitted by ${markedBy || "—"} at ${fmtClock(existing?.submittedAt)}${existing?.correctedAt ? `, corrected by ${staffName(existing.correctedBy) || "—"} at ${fmtClock(existing.correctedAt)}` : ""}.`
-          : `Assigned to ${duty.staffId === user.id ? "you" : staffName(duty.staffId) || "nobody"}. Everyone starts present — mark only the exceptions.`}
+          : `Assigned to ${duty.staffId === user.id ? "you" : staffName(duty.staffId) || "nobody"}. Everyone starts present. Mark only the exceptions.`}
       >
         <Link href="/dashboard/duties" className="btn btn-ghost"><Icon name="left" size={18} />All duties</Link>
         <Chip tone={STATUS_UI[status].tone}>{STATUS_UI[status].label}</Chip>
@@ -290,7 +290,7 @@ export default function DutyPage() {
                 <option value="" disabled>Mark all…</option>
                 <option value="P">Present</option>
                 {Object.entries(STATUS_META).map(([k, v]) => (
-                  <option key={k} value={k}>{k === "D" ? "YDIV — Your day in Vrindavan" : v.label}</option>
+                  <option key={k} value={k}>{k === "D" ? "YDIV (Your day in Vrindavan)" : v.label}</option>
                 ))}
               </select>
             )}
